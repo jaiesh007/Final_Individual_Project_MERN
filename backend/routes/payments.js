@@ -29,6 +29,23 @@ const razorpayRequest = (pathname, payload) => new Promise((resolve, reject) => 
   request.write(body);
   request.end();
 });
+const razorpayGet = (pathname) => new Promise((resolve, reject) => {
+  const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
+  const request = https.request({ hostname: "api.razorpay.com", path: pathname, method: "GET", headers: { Authorization: `Basic ${auth}` } }, (response) => {
+    let responseBody = "";
+    response.on("data", (chunk) => { responseBody += chunk; });
+    response.on("end", () => {
+      let parsed;
+      try { parsed = JSON.parse(responseBody); } catch { return reject(new Error("Payment provider returned an invalid response")); }
+      if (response.statusCode >= 200 && response.statusCode < 300) return resolve(parsed);
+      return reject(new Error(parsed.error?.description || "Unable to verify payment with provider"));
+    });
+  });
+  request.setTimeout(15000, () => request.destroy(new Error("Payment provider timed out")));
+  request.on("error", reject);
+  request.end();
+});
+
 const validateCheckout = (items, address) => {
   if (!Array.isArray(items) || !items.length || items.length > 50) return "Add between 1 and 50 products";
   if (!address || ["fullName", "phone", "address", "city", "pincode"].some((key) => typeof address[key] !== "string" || !address[key].trim())) return "Complete all shipping address fields";
@@ -80,6 +97,16 @@ router.post("/verify", protect, requireRole("customer"), async (req, res) => {
 
   const intent = await PaymentIntent.findOne({ razorpayOrderId: razorpay_order_id, user: req.user._id });
   if (!intent) return res.status(404).json({ message: "Checkout session not found" });
+  if (intent.status === "paid" && intent.order) return res.json({ message: "Payment already confirmed", order: intent.order });
+  try {
+    const payment = await razorpayGet(`/v1/payments/${encodeURIComponent(razorpay_payment_id)}`);
+    if (payment.order_id !== razorpay_order_id || payment.amount !== Math.round(intent.amount * 100) || payment.currency !== "INR" || payment.status !== "captured") {
+      return res.status(400).json({ message: "The payment is not captured for this checkout. Please contact support if money was deducted." });
+    }
+  } catch (providerError) {
+    console.error("Payment provider verification failed:", providerError.message);
+    return res.status(502).json({ message: "Could not confirm the payment with Razorpay. Your order has not been marked as paid yet." });
+  }
   if (intent.status === "paid" && intent.order) return res.json({ message: "Payment already confirmed", order: intent.order });
   const session = await mongoose.startSession();
   try {
