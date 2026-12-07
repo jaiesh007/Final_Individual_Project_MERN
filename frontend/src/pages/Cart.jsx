@@ -41,6 +41,8 @@ const Cart = () => {
   const finalItems = isBuyNow ? [{ ...buyNowItem, quantity: buyNowQuantity }] : checkoutItems;
   const finalSubtotal = finalItems.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
   const total = finalSubtotal + DELIVERY_FEE;
+  const unavailableItems = finalItems.filter((item) => Number(item.stock) <= 0 || item.quantity > Number(item.stock));
+  const hasUnavailableItems = unavailableItems.length > 0;
 
   const useCurrentLocation = () => {
     if (!navigator.geolocation) { setLocationMessage("Location detection is not supported. Enter your address manually."); return; }
@@ -75,6 +77,7 @@ const Cart = () => {
     event.preventDefault();
     if (!isLoggedIn) { navigate("/login"); return; }
     if (!["customer", "artisan"].includes(user?.role)) { setMessage("Shopping is available to customer and approved seller accounts."); return; }
+    if (hasUnavailableItems) { setMessage("One or more items are out of stock or have insufficient stock. Remove them or adjust the quantity before ordering."); return; }
     setBusy(true); setMessage("");
     const payloadItems = finalItems.map((item) => ({ product: item._id, quantity: item.quantity }));
     try {
@@ -102,8 +105,8 @@ const Cart = () => {
     <div className="checkout-wizard-layout">
       <div className="checkout-wizard-main">
         {step===0 && <section className="checkout-panel"><h2>1. Review products and quantity</h2><p>Adjust the quantity for each product before continuing.</p>
-          <div className="cart-list">{finalItems.map(item=><article className="cart-row" key={item._id}><Link to={`/products/${item._id}`}><img src={imageUrl(item.image)} alt={item.name}/></Link><div><h3><Link to={`/products/${item._id}`}>{item.name}</Link></h3><span>₹{Number(item.price).toLocaleString("en-IN")} each</span></div><div className="quantity-control"><button type="button" aria-label={`Decrease ${item.name}`} disabled={item.quantity<=1} onClick={()=>updateItemQuantity(item._id,item.quantity-1)}><Minus size={15}/></button><strong>{item.quantity}</strong><button type="button" aria-label={`Increase ${item.name}`} disabled={item.quantity>=100 || item.quantity>=Number(item.stock)} onClick={()=>updateItemQuantity(item._id,item.quantity+1)}><Plus size={15}/></button></div>{!isBuyNow && <button type="button" className="icon-danger" aria-label={`Remove ${item.name}`} onClick={()=>removeFromCart(item._id)}><Trash2 size={18}/></button>}</article>)}</div>
-          <button className="primary-button" type="button" onClick={()=>{setMessage("");navigate("/checkout/location");}}>Continue to location <ChevronRight size={17}/></button>
+          <div className="cart-list">{finalItems.map(item=><article className="cart-row" key={item._id}><Link to={`/products/${item._id}`}><img src={imageUrl(item.image)} alt={item.name}/></Link><div><h3><Link to={`/products/${item._id}`}>{item.name}</Link></h3><span>₹{Number(item.price).toLocaleString("en-IN")} each</span>{(Number(item.stock) <= 0 || item.quantity > Number(item.stock)) && <small className="cart-stock-warning">{Number(item.stock) <= 0 ? "Out of stock — remove this item to continue" : `Only ${item.stock} left in stock`}</small>}</div><div className="quantity-control"><button type="button" aria-label={`Decrease ${item.name}`} disabled={item.quantity<=1} onClick={()=>updateItemQuantity(item._id,item.quantity-1)}><Minus size={15}/></button><strong>{item.quantity}</strong><button type="button" aria-label={`Increase ${item.name}`} disabled={item.quantity>=100 || item.quantity>=Number(item.stock)} onClick={()=>updateItemQuantity(item._id,item.quantity+1)}><Plus size={15}/></button></div>{!isBuyNow && <button type="button" className="icon-danger" aria-label={`Remove ${item.name}`} onClick={()=>removeFromCart(item._id)}><Trash2 size={18}/></button>}</article>)}</div>
+          <button className="primary-button" type="button" disabled={hasUnavailableItems} onClick={()=>{setMessage("");navigate("/checkout/location");}}>Continue to location <ChevronRight size={17}/></button>
         </section>}
         {step===1 && <section className="checkout-panel"><h2>2. Delivery address</h2><p>Enter where your order should be delivered.</p>
           <div className="delivery-location-heading"><h3>Delivery details</h3><button type="button" className="secondary-button location-button" onClick={useCurrentLocation} disabled={locationBusy}><MapPin size={16}/>{locationBusy?"Finding location…":"Use my current location"}</button></div>
@@ -124,7 +127,7 @@ const Cart = () => {
           {paymentMethod==="upi" && <label className="demo-payment-field">Demo UPI ID (optional)<input value={demoUpiId} onChange={(event)=>setDemoUpiId(event.target.value)} placeholder="example@upi" maxLength={80}/></label>}
           {paymentMethod==="card" && <div className="checkout-form"><label>Cardholder name<input value={demoCardName} onChange={(event)=>setDemoCardName(event.target.value)} placeholder="Demo User" maxLength={80}/></label><label>Demo card last 4 digits<input value={demoCardLast4} onChange={(event)=>setDemoCardLast4(event.target.value.replace(/\\D/g,"").slice(0,4))} inputMode="numeric" placeholder="1234" maxLength={4}/></label></div>}
           <p className="checkout-security-note"><ShieldCheck size={16}/> Demo mode: UPI and card payments are simulated. No real payment is processed and no card or UPI credentials are stored.</p>
-          <div className="checkout-wizard-actions"><button type="button" className="secondary-button" onClick={()=>navigate("/checkout/location")}><ChevronLeft size={17}/> Back</button><button type="button" className="primary-button" disabled={busy || (paymentMethod==="card" && (!demoCardName.trim() || demoCardLast4.length!==4))} onClick={placeOrder}>{busy?"Processing…":paymentMethod==="cod"?"Place order":"Simulate payment ₹"+total.toLocaleString("en-IN")}</button></div>
+          <div className="checkout-wizard-actions"><button type="button" className="secondary-button" onClick={()=>navigate("/checkout/location")}><ChevronLeft size={17}/> Back</button><button type="button" className="primary-button" disabled={busy || hasUnavailableItems || (paymentMethod==="card" && (!demoCardName.trim() || demoCardLast4.length!==4))} onClick={placeOrder}>{busy?"Processing…":paymentMethod==="cod"?"Place order":"Simulate payment ₹"+total.toLocaleString("en-IN")}</button></div>
         </section>}
       </div>
       <aside className="order-summary checkout-summary"><h2>Order summary</h2>{finalItems.map(item=><div key={item._id}><span>{item.name} × {item.quantity}</span><strong>₹{(Number(item.price)*item.quantity).toLocaleString("en-IN")}</strong></div>)}<div><span>Delivery</span><strong>₹{DELIVERY_FEE}</strong></div><div className="grand-total"><span>Total</span><strong>₹{total.toLocaleString("en-IN")}</strong></div></aside>
