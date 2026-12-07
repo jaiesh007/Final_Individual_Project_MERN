@@ -6,6 +6,7 @@ import Shop from "./pages/Shop.jsx";
 import ProductDetails from "./pages/ProductDetails.jsx";
 import Cart from "./pages/Cart.jsx";
 import ArtisanDashboard from "./pages/ArtisanDashboard.jsx";
+import SellerProducts from "./pages/SellerProducts.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
@@ -32,6 +33,7 @@ const App = () => (
         <Route path="/order-success" element={<OrderSuccess />} />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/dashboard" element={<ArtisanDashboard />} />
+        <Route path="/seller/products" element={<SellerProducts />} />
         <Route path="/seller/categories" element={<SellerCategories />} />
         <Route path="/seller/reviews" element={<SellerReviews />} />
         <Route path="/messages" element={<Messages />} />
