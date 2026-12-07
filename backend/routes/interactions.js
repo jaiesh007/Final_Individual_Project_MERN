@@ -38,7 +38,7 @@ router.post("/products/:id/comments", protect, requireRole("customer"), async (r
   }
 });
 
-router.post("/conversations", protect, requireRole("customer"), async (req, res) => {
+router.post("/conversations", protect, requireRole("customer", "artisan"), async (req, res) => {
   try {
     const productId = req.body?.productId;
     if (!mongoose.isValidObjectId(productId)) return res.status(400).json({ message: "Invalid product ID" });
@@ -63,7 +63,7 @@ router.post("/conversations", protect, requireRole("customer"), async (req, res)
 router.get("/conversations", protect, async (req, res) => {
   try {
     if (!["customer", "artisan"].includes(req.user.role)) return res.status(403).json({ message: "Chat is available to customers and artisans" });
-    const filter = req.user.role === "customer" ? { customer: req.user._id } : { artisan: req.user._id };
+    const filter = { $or: [{ customer: req.user._id }, { artisan: req.user._id }] };
     const conversations = await Conversation.find(filter)
       .populate("product", "name image price")
       .populate("customer", "name")

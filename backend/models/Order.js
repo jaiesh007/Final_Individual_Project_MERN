@@ -18,7 +18,7 @@ const orderSchema = new mongoose.Schema(
       city: String,
       pincode: String
     },
-    paymentMethod: { type: String, enum: ["Cash on Delivery", "Razorpay"], default: "Cash on Delivery" },
+    paymentMethod: { type: String, enum: ["Cash on Delivery", "Demo UPI", "Demo Card"], default: "Cash on Delivery" },
     paymentStatus: { type: String, enum: ["Pending", "Paid", "Failed"], default: "Pending" },
     paymentId: { type: String, default: "" },
     totalAmount: { type: Number, required: true },

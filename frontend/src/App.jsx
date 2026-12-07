@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import Home from "./pages/Home.jsx";
@@ -6,6 +6,7 @@ import Shop from "./pages/Shop.jsx";
 import ProductDetails from "./pages/ProductDetails.jsx";
 import Cart from "./pages/Cart.jsx";
 import ArtisanDashboard from "./pages/ArtisanDashboard.jsx";
+import SellerProducts from "./pages/SellerProducts.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
@@ -17,6 +18,7 @@ import Orders from "./pages/Orders.jsx";
 import Notifications from "./pages/Notifications.jsx";
 import SellerOrders from "./pages/SellerOrders.jsx";
 import Profile from "./pages/Profile.jsx";
+import OrderSuccess from "./pages/OrderSuccess.jsx";
 
 const App = () => (
   <div className="app-shell">
@@ -26,9 +28,12 @@ const App = () => (
         <Route path="/" element={<Home />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/products/:id" element={<ProductDetails />} />
-        <Route path="/cart" element={<Cart />} />
+        <Route path="/cart" element={<Navigate to="/checkout/quantity" replace />} />
+        <Route path="/checkout/*" element={<Cart />} />
+        <Route path="/order-success" element={<OrderSuccess />} />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/dashboard" element={<ArtisanDashboard />} />
+        <Route path="/seller/products" element={<SellerProducts />} />
         <Route path="/seller/categories" element={<SellerCategories />} />
         <Route path="/seller/reviews" element={<SellerReviews />} />
         <Route path="/messages" element={<Messages />} />

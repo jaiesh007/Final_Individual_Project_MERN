@@ -34,8 +34,10 @@ export const useProducts = (params = {}) => {
           const matchesCategory = !params.category || params.category === "All" || product.category === params.category;
           const text = `${product.name} ${product.description} ${product.material}`.toLowerCase();
           const matchesSearch = !params.search || text.includes(String(params.search).toLowerCase());
-          const matchesArtisan = !params.artisan || String(product.artisan?._id || product.artisan) === String(params.artisan);
-          return matchesFeatured && matchesCategory && matchesSearch && matchesArtisan;
+          const productSeller = String(product.artisan?._id || product.artisan);
+          const matchesArtisan = !params.artisan || productSeller === String(params.artisan);
+          const matchesExcludedSeller = !params.excludeArtisan || productSeller !== String(params.excludeArtisan);
+          return matchesFeatured && matchesCategory && matchesSearch && matchesArtisan && matchesExcludedSeller;
         });
         if (params.sortBy === "price-low") items.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
         if (params.sortBy === "price-high") items.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));

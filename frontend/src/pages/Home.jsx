@@ -6,8 +6,8 @@ import { useProducts } from "../hooks/useProducts.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 const Home = () => {
-  const { products: featured, error } = useProducts({ featured: true });
   const { user, isLoggedIn } = useAuth();
+  const { products: featured, error } = useProducts({ featured: true, ...(user?.role === "artisan" ? { excludeArtisan: user.id } : {}) });
   const isAdmin = user?.role === "admin";
   const isArtisan = user?.role === "artisan";
 

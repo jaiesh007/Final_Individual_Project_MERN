@@ -3,8 +3,10 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import CategoryFilter from "../components/CategoryFilter.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import { useProducts } from "../hooks/useProducts.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 const Shop = () => {
+  const { user } = useAuth();
   const [category, setCategory] = useState("All");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -22,8 +24,9 @@ const Shop = () => {
     search: search || undefined,
     sortBy,
     page,
-    limit: pageSize
-  }), [category, search, sortBy, page, pageSize]);
+    limit: pageSize,
+    ...(user?.role === "artisan" ? { excludeArtisan: user.id } : {})
+  }), [category, search, sortBy, page, pageSize, user?.id, user?.role]);
 
   const { products, loading, error, pagination } = useProducts(query);
   const total = pagination?.total ?? products.length;

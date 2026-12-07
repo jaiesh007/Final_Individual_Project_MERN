@@ -18,7 +18,7 @@ const Orders = () => {
   const visibleOrders = useMemo(() => orders.slice((page - 1) * pageSize, page * pageSize), [orders, page]);
   useEffect(() => {
     let active = true;
-    if (!isLoggedIn || user?.role !== "customer") { setLoading(false); return () => { active = false; }; }
+    if (!isLoggedIn || !["customer", "artisan"].includes(user?.role)) { setLoading(false); return () => { active = false; }; }
     api.get("/orders/my-orders").then(({ data }) => { if (active) setOrders(data); })
       .catch((err) => { if (active) setError(err.response?.data?.message || "Unable to load your orders."); })
       .finally(() => { if (active) setLoading(false); });
@@ -26,7 +26,7 @@ const Orders = () => {
   }, [isLoggedIn, user?.id, user?.role]);
 
   if (!isLoggedIn) return <section className="page-section"><div className="empty-state"><h1>Track your orders</h1><p>Log in to view your purchases and delivery updates.</p><Link className="primary-button" to="/login">Log in</Link></div></section>;
-  if (user?.role !== "customer") return <section className="page-section"><div className="empty-state"><h1>Customer order history</h1><p>Order history is available from a customer account.</p><Link className="primary-button" to="/shop">Browse shop</Link></div></section>;
+  if (!["customer", "artisan"].includes(user?.role)) return <section className="page-section"><div className="empty-state"><h1>Order history</h1><p>Log in with a customer or seller account to view purchases.</p><Link className="primary-button" to="/shop">Browse shop</Link></div></section>;
 
   return <section className="page-section order-history-page">
     <div className="section-heading left"><span className="eyebrow">Your purchases</span><h1>Order tracking</h1><p>Follow each order from confirmation to delivery.</p></div>

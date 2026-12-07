@@ -38,13 +38,17 @@ const categoryIsAllowed = async (value) => {
 
 router.get("/", async (req, res) => {
   try {
-    const { search, category, featured, artisan, page, limit, sortBy } = req.query;
+    const { search, category, featured, artisan, excludeArtisan, page, limit, sortBy } = req.query;
     const filter = {};
     if (category && category !== "All") filter.category = String(category).slice(0, 100);
     if (featured === "true" || featured === "false") filter.featured = featured === "true";
     if (artisan) {
       if (!mongoose.isValidObjectId(artisan)) return res.status(400).json({ message: "Invalid artisan ID" });
       filter.artisan = artisan;
+    }
+    if (excludeArtisan) {
+      if (!mongoose.isValidObjectId(excludeArtisan)) return res.status(400).json({ message: "Invalid seller ID" });
+      filter.artisan = { ...(filter.artisan || {}), $ne: new mongoose.Types.ObjectId(excludeArtisan) };
     }
     if (search) {
       const term = safeRegex(search);

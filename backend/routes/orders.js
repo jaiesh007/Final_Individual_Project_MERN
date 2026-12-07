@@ -9,9 +9,12 @@ const router = express.Router();
 const DELIVERY_FEE = 80;
 const allowedStatuses = ["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"];
 
-router.post("/", protect, requireRole("customer"), async (req, res) => {
+router.post("/", protect, requireRole("customer", "artisan"), async (req, res) => {
   const items = req.body && req.body.items;
   const shippingAddress = req.body && req.body.shippingAddress;
+  const requestedMethod = req.body && req.body.paymentMethod;
+  const paymentMethods = ["Cash on Delivery", "Demo UPI", "Demo Card"];
+  if (!paymentMethods.includes(requestedMethod || "Cash on Delivery")) return res.status(400).json({ message: "Choose a valid payment method" });
 
   if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
     return res.status(400).json({ message: "An order must contain between 1 and 50 items" });
@@ -95,15 +98,15 @@ router.post("/", protect, requireRole("customer"), async (req, res) => {
           city: shippingAddress.city.trim(),
           pincode: shippingAddress.pincode.trim()
         },
-        paymentMethod: "Cash on Delivery",
-        paymentStatus: "Pending",
+        paymentMethod: requestedMethod || "Cash on Delivery",
+        paymentStatus: requestedMethod && requestedMethod !== "Cash on Delivery" ? "Paid" : "Pending",
         totalAmount: subtotal + DELIVERY_FEE,
         status: "Pending"
       }], { session });
       createdOrder = order;
     });
 
-    await Notification.create({ recipient: req.user._id, type: "order", title: "Order placed", body: `Your order ${createdOrder._id} was placed with Cash on Delivery.`, link: "/orders" });
+    await Notification.create({ recipient: req.user._id, type: "order", title: "Order placed", body: `Your order ${createdOrder._id} was placed using ${createdOrder.paymentMethod}.`, link: "/orders" });
     const orderedProducts = await Product.find({ _id: { $in: createdOrder.items.map((item) => item.product) } }).select("artisan name");
     const sellerIds = [...new Set(orderedProducts.map((product) => String(product.artisan)))];
     await Notification.insertMany(sellerIds.map((recipient) => ({ recipient, type: "order", title: "New order received", body: `A customer placed an order containing your product.`, link: "/seller/orders" })));
