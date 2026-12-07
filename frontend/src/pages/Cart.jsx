@@ -1,20 +1,12 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { Minus, Plus, Trash2, ShieldCheck, CreditCard, Truck, MapPin, LoaderCircle, ChevronLeft, ChevronRight, ShoppingBag, CheckCircle2 } from "lucide-react";
+import { Minus, Plus, Trash2, ShieldCheck, CreditCard, Truck, MapPin, LoaderCircle, ChevronLeft, ChevronRight, ShoppingBag, CheckCircle2, Smartphone } from "lucide-react";
 import api from "../api/axios.js";
 import { imageUrl } from "../api/assets.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 
 const DELIVERY_FEE = 80;
-const loadRazorpay = () => new Promise((resolve, reject) => {
-  if (window.Razorpay) return resolve(true);
-  const script = document.createElement("script");
-  script.src = "https://checkout.razorpay.com/v1/checkout.js";
-  script.onload = () => resolve(true);
-  script.onerror = () => reject(new Error("Unable to load secure checkout. Check your connection."));
-  document.body.appendChild(script);
-});
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -27,7 +19,10 @@ const Cart = () => {
   const [step, setStep] = useState(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState("razorpay");
+  const [paymentMethod, setPaymentMethod] = useState("upi");
+  const [demoUpiId, setDemoUpiId] = useState("");
+  const [demoCardName, setDemoCardName] = useState("");
+  const [demoCardLast4, setDemoCardLast4] = useState("");
   const [address, setAddress] = useState(() => ({
     fullName: user?.name || "", phone: user?.phone || "", address: user?.address || "",
     city: user?.city || "", pincode: user?.pincode || ""
@@ -83,31 +78,14 @@ const Cart = () => {
     setBusy(true); setMessage("");
     const payloadItems = finalItems.map((item) => ({ product: item._id, quantity: item.quantity }));
     try {
-      if (paymentMethod === "cod") {
-        const { data } = await api.post("/orders", { items: payloadItems, shippingAddress: address });
-        finishOrder(data, false);
-        return;
-      }
-      await loadRazorpay();
-      const { data: paymentOrder } = await api.post("/payments/create-order", { items: payloadItems, shippingAddress: address });
-      const checkout = new window.Razorpay({
-        key: paymentOrder.keyId, amount: paymentOrder.amount, currency: paymentOrder.currency,
-        name: "Artisan Bazaar", description: "Handmade marketplace purchase", order_id: paymentOrder.orderId,
-        prefill: { name: address.fullName, contact: address.phone, email: user.email },
-        theme: { color: "#a6532f" },
-        handler: async (response) => {
-          try {
-            const verified = await api.post("/payments/verify", response);
-            finishOrder(verified.data.order, true);
-          } catch (error) {
-            setMessage(error.response?.data?.message || "Payment verification is pending. Save your payment ID and contact support.");
-            setBusy(false);
-          }
-        },
-        modal: { ondismiss: () => { setBusy(false); setMessage("Payment window closed. No successful payment was confirmed."); } }
+      const method = paymentMethod === "cod" ? "Cash on Delivery" : paymentMethod === "upi" ? "Demo UPI" : "Demo Card";
+      const { data: order } = await api.post("/orders", {
+        items: payloadItems,
+        shippingAddress: address,
+        paymentMethod: method
       });
-      checkout.on("payment.failed", (response) => { setMessage(response.error?.description || "Payment failed. Please try again."); setBusy(false); });
-      checkout.open();
+      finishOrder(order, paymentMethod !== "cod");
+      return;
     } catch (error) {
       setMessage(error.response?.data?.message || error.message || "Could not start checkout.");
       setBusy(false);
@@ -140,10 +118,13 @@ const Cart = () => {
           </form>
         </section>}
         {step===2 && <section className="checkout-panel"><h2>3. Payment</h2><p>Choose how you would like to pay.</p>
-          <label className={paymentMethod==="razorpay"?"payment-choice selected":"payment-choice"}><input type="radio" name="paymentMethod" checked={paymentMethod==="razorpay"} onChange={()=>setPaymentMethod("razorpay")}/><CreditCard size={19}/><span><strong>Online payment (Razorpay)</strong><small>UPI, cards and netbanking, subject to your Razorpay account settings</small></span></label>
+          <label className={paymentMethod==="upi"?"payment-choice selected":"payment-choice"}><input type="radio" name="paymentMethod" checked={paymentMethod==="upi"} onChange={()=>setPaymentMethod("upi")}/><Smartphone size={19}/><span><strong>UPI (Demo)</strong><small>Simulated payment only — no money is transferred</small></span></label>
+          <label className={paymentMethod==="card"?"payment-choice selected":"payment-choice"}><input type="radio" name="paymentMethod" checked={paymentMethod==="card"} onChange={()=>setPaymentMethod("card")}/><CreditCard size={19}/><span><strong>Debit / Credit Card (Demo)</strong><small>Simulated card payment — do not enter real card details</small></span></label>
           <label className={paymentMethod==="cod"?"payment-choice selected":"payment-choice"}><input type="radio" name="paymentMethod" checked={paymentMethod==="cod"} onChange={()=>setPaymentMethod("cod")}/><Truck size={19}/><span><strong>Cash on Delivery</strong><small>Pay when your order arrives</small></span></label>
-          <p className="checkout-security-note"><ShieldCheck size={16}/> The server checks product prices and stock. Online payment is confirmed only after server-side signature verification.</p>
-          <div className="checkout-wizard-actions"><button type="button" className="secondary-button" onClick={()=>setStep(1)}><ChevronLeft size={17}/> Back</button><button type="button" className="primary-button" disabled={busy} onClick={placeOrder}>{busy?"Processing…":paymentMethod==="cod"?"Place order":"Pay ₹"+total.toLocaleString("en-IN")}</button></div>
+          {paymentMethod==="upi" && <label className="demo-payment-field">Demo UPI ID (optional)<input value={demoUpiId} onChange={(event)=>setDemoUpiId(event.target.value)} placeholder="example@upi" maxLength={80}/></label>}
+          {paymentMethod==="card" && <div className="checkout-form"><label>Cardholder name<input value={demoCardName} onChange={(event)=>setDemoCardName(event.target.value)} placeholder="Demo User" maxLength={80}/></label><label>Demo card last 4 digits<input value={demoCardLast4} onChange={(event)=>setDemoCardLast4(event.target.value.replace(/\\D/g,"").slice(0,4))} inputMode="numeric" placeholder="1234" maxLength={4}/></label></div>}
+          <p className="checkout-security-note"><ShieldCheck size={16}/> Demo mode: UPI and card payments are simulated. No real payment is processed and no card or UPI credentials are stored.</p>
+          <div className="checkout-wizard-actions"><button type="button" className="secondary-button" onClick={()=>setStep(1)}><ChevronLeft size={17}/> Back</button><button type="button" className="primary-button" disabled={busy || (paymentMethod==="card" && (!demoCardName.trim() || demoCardLast4.length!==4))} onClick={placeOrder}>{busy?"Processing…":paymentMethod==="cod"?"Place order":"Simulate payment ₹"+total.toLocaleString("en-IN")}</button></div>
         </section>}
       </div>
       <aside className="order-summary checkout-summary"><h2>Order summary</h2>{finalItems.map(item=><div key={item._id}><span>{item.name} × {item.quantity}</span><strong>₹{(Number(item.price)*item.quantity).toLocaleString("en-IN")}</strong></div>)}<div><span>Delivery</span><strong>₹{DELIVERY_FEE}</strong></div><div className="grand-total"><span>Total</span><strong>₹{total.toLocaleString("en-IN")}</strong></div></aside>
