@@ -1606,3 +1606,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .seller-product-actions a,.seller-product-actions button { display:inline-flex; align-items:center; gap:6px; }
 .checkout-steps a { text-decoration:none; }
 @media(max-width:600px) { .seller-products-toolbar { align-items:stretch; flex-direction:column; } .seller-products-toolbar .primary-button { justify-content:center; } }
+
+
+/* Soft unavailable state for sold-out marketplace listings */
+.product-card-out-of-stock { opacity: .68; filter: grayscale(.72); }
+.product-card-out-of-stock .product-image-wrap img { filter: blur(1.5px); }
+.stock-status-badge { position:absolute; z-index:2; top:12px; left:12px; padding:7px 11px; border-radius:999px; background:rgba(35,35,35,.84); color:#fff; font-size:.75rem; font-weight:800; letter-spacing:.02em; }
+.product-image-wrap { position:relative; }
+.product-card .primary-button:disabled { opacity:.55; cursor:not-allowed; }
+.stock-out-notice,.cart-stock-warning { display:block; margin-top:10px; padding:10px 12px; border-radius:10px; background:#f2eee9; color:#78685d; font-size:.88rem; line-height:1.45; }
+.cart-stock-warning { background:#fff0e8; color:#9a4328; }
