@@ -71,7 +71,8 @@ const Messages = () => {
     <div className="messages-layout">
       <aside className="conversation-list"><h2>Your conversations</h2>{loading && <p>Loading chats…</p>}{!loading && !conversations.length && <p className="muted-empty">No conversations yet. Open a product page and choose “Chat with seller”.</p>}
         {conversations.map((conversation) => {
-          const other = user.role === "customer" ? conversation.artisan?.name : conversation.customer?.name;
+          const initiatedByMe = String(conversation.customer?._id) === String(user.id);
+          const other = initiatedByMe ? conversation.artisan?.name : conversation.customer?.name;
           return <button type="button" className={active?._id === conversation._id ? "conversation-choice active" : "conversation-choice"} key={conversation._id} onClick={() => openConversation(conversation._id)}>
             <img src={imageUrl(conversation.product?.image)} alt="" /><span><strong>{conversation.product?.name || "Product chat"}</strong><small>{other || "Marketplace member"}</small><small className="conversation-preview">{conversation.lastMessage?.body || "Start the conversation"}</small></span>
           </button>;
@@ -79,7 +80,7 @@ const Messages = () => {
       </aside>
       <section className="message-thread">
         {active ? <>
-          <header className="message-thread-header"><img src={imageUrl(active.product?.image)} alt="" /><div><strong>{active.product?.name || "Product conversation"}</strong><span>{user.role === "customer" ? `Seller: ${active.artisan?.name || "Artisan"}` : `Customer: ${active.customer?.name || "Customer"}`}</span></div>{active.product?._id && <Link to={`/products/${active.product._id}`} aria-label="View product"><ArrowUpRight size={18} /></Link>}</header>
+          <header className="message-thread-header"><img src={imageUrl(active.product?.image)} alt="" /><div><strong>{active.product?.name || "Product conversation"}</strong><span>{String(active.customer?._id) === String(user.id) ? `Seller: ${active.artisan?.name || "Seller"}` : `Buyer: ${active.customer?.name || "Buyer"}`}</span></div>{active.product?._id && <Link to={`/products/${active.product._id}`} aria-label="View product"><ArrowUpRight size={18} /></Link>}</header>
           <div className="message-bubbles">{(active.messages || []).map((message) => <div key={message._id} className={String(message.sender?._id || message.sender) === String(user.id) ? "message-bubble mine" : "message-bubble"}><span>{message.senderName}</span><p>{message.body}</p><time>{new Date(message.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</time></div>)}
             {!active.messages?.length && <div className="thread-empty"><MessageCircle size={24} /><p>Say hello and ask about this handmade piece.</p></div>}
           </div>
