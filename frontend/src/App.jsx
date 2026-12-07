@@ -17,6 +17,7 @@ import Orders from "./pages/Orders.jsx";
 import Notifications from "./pages/Notifications.jsx";
 import SellerOrders from "./pages/SellerOrders.jsx";
 import Profile from "./pages/Profile.jsx";
+import OrderSuccess from "./pages/OrderSuccess.jsx";
 
 const App = () => (
   <div className="app-shell">
@@ -27,6 +28,7 @@ const App = () => (
         <Route path="/shop" element={<Shop />} />
         <Route path="/products/:id" element={<ProductDetails />} />
         <Route path="/cart" element={<Cart />} />
+        <Route path="/order-success" element={<OrderSuccess />} />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/dashboard" element={<ArtisanDashboard />} />
         <Route path="/seller/categories" element={<SellerCategories />} />
