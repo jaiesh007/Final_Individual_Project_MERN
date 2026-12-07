@@ -10,7 +10,7 @@ const OrderSuccess = () => {
     <CheckCircle2 size={58} className="success-icon"/>
     <span className="eyebrow">{paid ? "PAYMENT SUCCESSFUL" : "ORDER PLACED"}</span>
     <h1>{paid ? "Your payment was successful!" : "Your order has been placed!"}</h1>
-    <p>{paid ? "Razorpay payment verification is complete. Your purchase is confirmed." : "Your Cash on Delivery order has been received."}</p>
+    <p>{paid ? "This is a simulated demo payment. No real money was charged. Your purchase is confirmed for this project demo." : "Your Cash on Delivery order has been received."}</p>
     <div className="success-order-reference"><span>Order ID</span><strong>#{String(order._id).toUpperCase()}</strong><span>Total amount</span><strong>₹{Number(order.totalAmount).toLocaleString("en-IN")}</strong><span>Payment</span><strong>{order.paymentMethod} · {order.paymentStatus || "Pending"}</strong></div>
     <div className="success-actions"><Link className="primary-button" to="/orders"><Truck size={17}/> Track your order</Link><Link className="secondary-button" to="/shop"><Package size={17}/> Continue shopping</Link></div>
   </div></section>;
