@@ -34,6 +34,20 @@ const Messages = () => {
 
   useEffect(() => { if (isLoggedIn && ["customer", "artisan"].includes(user?.role)) loadConversations(); else setLoading(false); }, [isLoggedIn, user?.id, user?.role, requestedConversation]);
 
+  useEffect(() => {
+    if (!active?._id) return undefined;
+    const conversationId = active._id;
+    const refresh = async () => {
+      try {
+        const { data } = await api.get(`/interactions/conversations/${conversationId}`);
+        setActive(data);
+        setConversations((current) => current.map((item) => item._id === conversationId ? { ...item, lastMessage: data.messages?.[data.messages.length - 1] || null } : item));
+      } catch { /* Keep the current thread visible during temporary network interruptions. */ }
+    };
+    const interval = window.setInterval(refresh, 4000);
+    return () => window.clearInterval(interval);
+  }, [active?._id]);
+
   const openConversation = async (id) => {
     try {
       const { data } = await api.get(`/interactions/conversations/${id}`);
