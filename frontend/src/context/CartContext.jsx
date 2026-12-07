@@ -7,6 +7,7 @@ export const CartProvider = ({ children }) => {
   const [buyNowItem, setBuyNowItem] = useState(null);
 
   const addToCart = (product) => {
+    if (!product || Number(product.stock) <= 0) return;
     setBuyNowItem(null);
     setItems((current) => {
       const existing = current.find((item) => item._id === product._id);
@@ -14,7 +15,10 @@ export const CartProvider = ({ children }) => {
       return [...current, { ...product, quantity: 1 }];
     });
   };
-  const buyNow = (product) => setBuyNowItem({ ...product, quantity: 1 });
+  const buyNow = (product) => {
+    if (!product || Number(product.stock) <= 0) return;
+    setBuyNowItem({ ...product, quantity: 1 });
+  };
   const clearBuyNow = () => setBuyNowItem(null);
   const removeFromCart = (id) => setItems((current) => current.filter((item) => item._id !== id));
   const updateQuantity = (id, quantity) => setItems((current) => current.map((item) => item._id === id ? { ...item, quantity: Math.max(1, Math.min(100, quantity)) } : item));
