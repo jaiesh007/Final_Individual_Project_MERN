@@ -87,7 +87,7 @@ const ProductDetails = () => {
 
   const startChat = async () => {
     if (!isLoggedIn) { navigate("/login"); return; }
-    if (user?.role !== "customer") { setCommentMessage("Chat with a seller is available from a customer account."); return; }
+    if (!["customer", "artisan"].includes(user?.role)) { setCommentMessage("Log in with a customer or seller account to chat."); return; }
     setChatBusy(true);
     try {
       const { data } = await api.post("/interactions/conversations", { productId: id });
@@ -111,7 +111,7 @@ const ProductDetails = () => {
           <p>{product.description}</p>
           <div className="detail-meta"><span><MapPin size={17} /> {product.origin || product.artisan?.location || "Handmade with care"}</span><span><Package size={17} /> {product.stock} pieces available</span></div>
           <div className="artisan-panel"><div className="artisan-avatar"><UserRound size={20} /></div><div><strong>{product.artisan?.name || "Independent artisan"}</strong><span>{product.artisan?.craftType || product.material || "Handcrafted product"}</span>{product.artisan?.story && <p>{product.artisan.story}</p>}</div></div>
-          <div className="price-row"><strong>₹{Number(product.price).toLocaleString("en-IN")}</strong><div className="product-purchase-actions"><button className="secondary-button" disabled={Number(product.stock) <= 0} onClick={() => addToCart(product)}><ShoppingBag size={18}/> Add to cart</button><button className="primary-button" disabled={Number(product.stock) <= 0} onClick={() => { buyNow(product); navigate("/cart"); }}><Zap size={18}/> Buy now</button></div></div>
+          {String(product.artisan?._id || product.artisan) !== String(user?.id) && <div className="price-row"><strong>₹{Number(product.price).toLocaleString("en-IN")}</strong><div className="product-purchase-actions"><button className="secondary-button" disabled={Number(product.stock) <= 0} onClick={() => addToCart(product)}><ShoppingBag size={18}/> Add to cart</button><button className="primary-button" disabled={Number(product.stock) <= 0} onClick={() => { buyNow(product); navigate("/checkout/quantity"); }}><Zap size={18}/> Buy now</button></div></div>}{String(product.artisan?._id || product.artisan) === String(user?.id) && <p className="notice">This is your listing. Buyers can purchase it from their accounts.</p>}
           {product.artisan?._id && <button className="secondary-button chat-seller-button" onClick={startChat} disabled={chatBusy}><MessageCircle size={18} /> {chatBusy ? "Opening chat…" : "Chat with seller"}</button>}
         </div>
       </div>
