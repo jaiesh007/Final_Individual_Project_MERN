@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, MapPin, MessageCircle, Package, Send, ShoppingBag, UserRound, Star } from "lucide-react";
+import { ArrowLeft, MapPin, MessageCircle, Package, Send, ShoppingBag, UserRound, Star, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import api from "../api/axios.js";
 import { imageUrl } from "../api/assets.js";
@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { addToCart, buyNow } = useCart();
   const { user, isLoggedIn } = useAuth();
   const [product, setProduct] = useState(null);
   const [error, setError] = useState("");
@@ -111,7 +111,7 @@ const ProductDetails = () => {
           <p>{product.description}</p>
           <div className="detail-meta"><span><MapPin size={17} /> {product.origin || product.artisan?.location || "Handmade with care"}</span><span><Package size={17} /> {product.stock} pieces available</span></div>
           <div className="artisan-panel"><div className="artisan-avatar"><UserRound size={20} /></div><div><strong>{product.artisan?.name || "Independent artisan"}</strong><span>{product.artisan?.craftType || product.material || "Handcrafted product"}</span>{product.artisan?.story && <p>{product.artisan.story}</p>}</div></div>
-          <div className="price-row"><strong>Rs. {product.price}</strong><button className="primary-button" disabled={Number(product.stock) <= 0} onClick={() => addToCart(product)}><ShoppingBag size={18} /> {Number(product.stock) > 0 ? "Add to cart" : "Sold out"}</button></div>
+          <div className="price-row"><strong>₹{Number(product.price).toLocaleString("en-IN")}</strong><div className="product-purchase-actions"><button className="secondary-button" disabled={Number(product.stock) <= 0} onClick={() => addToCart(product)}><ShoppingBag size={18}/> Add to cart</button><button className="primary-button" disabled={Number(product.stock) <= 0} onClick={() => { buyNow(product); navigate("/cart"); }}><Zap size={18}/> Buy now</button></div></div>
           {product.artisan?._id && <button className="secondary-button chat-seller-button" onClick={startChat} disabled={chatBusy}><MessageCircle size={18} /> {chatBusy ? "Opening chat…" : "Chat with seller"}</button>}
         </div>
       </div>
