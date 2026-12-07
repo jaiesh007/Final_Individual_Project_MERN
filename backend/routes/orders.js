@@ -60,6 +60,11 @@ router.post("/", protect, requireRole("customer", "artisan"), async (req, res) =
 
       for (const [id, quantity] of quantities.entries()) {
         const product = byId.get(id);
+        if (product.stock <= 0) {
+          const error = new Error(product.name + " is out of stock and cannot be purchased right now.");
+          error.status = 409;
+          throw error;
+        }
         if (product.stock < quantity) {
           const error = new Error("Insufficient stock for " + product.name);
           error.status = 409;
