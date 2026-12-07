@@ -97,7 +97,7 @@ const Cart = () => {
 
   return <section className="page-section checkout-page">
     <div className="section-heading left"><span className="eyebrow">Secure checkout</span><h1>{isBuyNow ? "Buy now" : "Checkout"}</h1><p>{step===0?"Review your products and quantities.":step===1?"Enter the delivery location for your order.":"Choose a demo payment method or cash on delivery."}</p></div>
-    <nav className="checkout-steps" aria-label="Checkout progress">{steps.map((label,index)=><Link key={label} to={["/checkout/quantity","/checkout/location","/checkout/payment"][index]} aria-current={index===step?"step":undefined} className={index===step?"checkout-step active":index<step?"checkout-step complete":"checkout-step"}><span>{index<step?<CheckCircle2 size={17}/>:index+1}</span><strong>{label}</strong></Link>)}</nav>
+    <div className="checkout-steps" aria-label="Checkout progress">{steps.map((label,index)=><div key={label} aria-current={index===step?"step":undefined} className={index===step?"checkout-step active":index<step?"checkout-step complete":"checkout-step"}><span>{index<step?<CheckCircle2 size={17}/>:index+1}</span><strong>{label}</strong></div>)}</div>
     {message && <p className="notice" role="alert">{message}</p>}
     <div className="checkout-wizard-layout">
       <div className="checkout-wizard-main">
